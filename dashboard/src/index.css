@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-primary: #111110;
+  --bg-secondary: #181817;
+  --bg-card: #222221;
+  --border-color: #2c2c2a;
+  --border-subtle: #242422;
+  --text-main: #e8e8e5;
+  --text-muted: #6b6b66;
+  --text-dim: #4a4a46;
+  --accent: #d4a853;
+  --accent-green: #5a9e72;
+  --accent-red: #b85050;
+  --accent-orange: #c27c3a;
+  --accent-info: #5b8db0;
+  --accent-blue: #5b8db0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+button {
+  font-family: inherit;
+}
+
+textarea, input, select {
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+
+textarea:focus, input:focus {
+  border-color: var(--accent) !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a3a37;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4a4a46;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}

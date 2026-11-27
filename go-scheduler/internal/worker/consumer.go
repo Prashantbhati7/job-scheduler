@@ -202,6 +202,7 @@ func (c *Consumer) executeAndPersist(ctx context.Context, msg *kafka.JobMessage)
 	}
 
 	_ = claim
+	c.recordRunLog(ctx, runID, msg.Attempt, "INFO", fmt.Sprintf("Run claimed by worker %s", c.workerID))
 
 	stopRenewal := make(chan struct{})
 	var renewalWg sync.WaitGroup
@@ -220,7 +221,11 @@ func (c *Consumer) executeAndPersist(ctx context.Context, msg *kafka.JobMessage)
 	handlerCtx, handlerCancel := context.WithTimeout(ctx, timeout)
 	defer handlerCancel()
 
+	startExec := time.Now()
+	c.recordRunLog(ctx, runID, msg.Attempt, "INFO", fmt.Sprintf("Handler execution started (attempt %d of %d)", msg.Attempt, msg.MaxRetries))
+
 	handlerErr := c.runSafe(handlerCtx, msg)
+	execDuration := time.Since(startExec)
 
 	if c.locker != nil {
 		close(stopRenewal)
@@ -229,6 +234,7 @@ func (c *Consumer) executeAndPersist(ctx context.Context, msg *kafka.JobMessage)
 
 	if handlerErr == nil {
 		// Happy path: mark succeeded
+		c.recordRunLog(ctx, runID, msg.Attempt, "INFO", fmt.Sprintf("Handler completed successfully in %s", execDuration.Round(time.Millisecond)))
 		return c.finishSucceededWithRetry(ctx, runID, msg)
 	}
 
@@ -350,6 +356,7 @@ func (c *Consumer) scheduleRetryWithRetry(ctx context.Context, runID pgtype.UUID
 					"next_retry_at", nextRetryAt.Format(time.RFC3339),
 					"cause", cause,
 				)
+				c.recordRunLog(ctx, runID, msg.Attempt, "WARN", fmt.Sprintf("Run failed: %v. Retrying (attempt %d) at %s", cause, nextAttempt, nextRetryAt.Format(time.RFC3339)))
 			}
 			return true
 		}
@@ -433,8 +440,24 @@ func (c *Consumer) deadLetterWithRetry(ctx context.Context, runID pgtype.UUID, m
 		"max_retries", msg.MaxRetries,
 		"cause", cause,
 	)
+	c.recordRunLog(ctx, runID, msg.Attempt, "ERROR", fmt.Sprintf("Run DEAD: retries exhausted (%d/%d). Terminal error: %v. Published to DLQ", msg.Attempt, msg.MaxRetries, cause))
 
 	return true
+}
+
+func (c *Consumer) recordRunLog(ctx context.Context, runID pgtype.UUID, attempt int32, level, message string) {
+	// Write log entry into run_logs. Non-blocking with 2s timeout.
+	logCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	if err := c.queries.InsertRunLog(logCtx, db.InsertRunLogParams{
+		RunID:   runID,
+		Attempt: attempt,
+		Level:   level,
+		Message: message,
+	}); err != nil {
+		slog.Warn("Failed to persist run log entry to database", "run_id", runID, "error", err)
+	}
 }
 
 func (c *Consumer) runSafe(ctx context.Context, msg *kafka.JobMessage) (retErr error) {

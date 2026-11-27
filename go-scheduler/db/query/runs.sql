@@ -124,3 +124,13 @@ FROM job_runs
 WHERE job_id = $1
 ORDER BY created_at DESC
 LIMIT $2;
+
+-- name: InsertRunLog :exec
+INSERT INTO run_logs (run_id, attempt, ts, level, message)
+VALUES ($1, $2, now(), $3, $4);
+
+-- name: ListLogsForRun :many
+SELECT id, run_id, attempt, ts, level, message
+FROM run_logs
+WHERE run_id = $1
+ORDER BY ts ASC, id ASC;

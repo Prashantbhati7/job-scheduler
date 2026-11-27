@@ -334,6 +334,62 @@ func (q *Queries) GetRunByID(ctx context.Context, id pgtype.UUID) (GetRunByIDRow
 	return i, err
 }
 
+const insertRunLog = `-- name: InsertRunLog :exec
+INSERT INTO run_logs (run_id, attempt, ts, level, message)
+VALUES ($1, $2, now(), $3, $4)
+`
+
+type InsertRunLogParams struct {
+	RunID   pgtype.UUID `db:"run_id" json:"run_id"`
+	Attempt int32       `db:"attempt" json:"attempt"`
+	Level   string      `db:"level" json:"level"`
+	Message string      `db:"message" json:"message"`
+}
+
+func (q *Queries) InsertRunLog(ctx context.Context, arg InsertRunLogParams) error {
+	_, err := q.db.Exec(ctx, insertRunLog,
+		arg.RunID,
+		arg.Attempt,
+		arg.Level,
+		arg.Message,
+	)
+	return err
+}
+
+const listLogsForRun = `-- name: ListLogsForRun :many
+SELECT id, run_id, attempt, ts, level, message
+FROM run_logs
+WHERE run_id = $1
+ORDER BY ts ASC, id ASC
+`
+
+func (q *Queries) ListLogsForRun(ctx context.Context, runID pgtype.UUID) ([]RunLog, error) {
+	rows, err := q.db.Query(ctx, listLogsForRun, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RunLog{}
+	for rows.Next() {
+		var i RunLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.Attempt,
+			&i.Ts,
+			&i.Level,
+			&i.Message,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRunsForJob = `-- name: ListRunsForJob :many
 SELECT id, job_id, scheduled_for, status, attempt, worker_id, next_retry_at, queued_at, started_at, finished_at, error, created_at
 FROM job_runs

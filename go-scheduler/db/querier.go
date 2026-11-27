@@ -35,6 +35,8 @@ type Querier interface {
 	FinishRun(ctx context.Context, arg FinishRunParams) (int64, error)
 	GetJobByID(ctx context.Context, id pgtype.UUID) (GetJobByIDRow, error)
 	GetRunByID(ctx context.Context, id pgtype.UUID) (GetRunByIDRow, error)
+	InsertRunLog(ctx context.Context, arg InsertRunLogParams) error
+	ListLogsForRun(ctx context.Context, runID pgtype.UUID) ([]RunLog, error)
 	ListRunsForJob(ctx context.Context, arg ListRunsForJobParams) ([]ListRunsForJobRow, error)
 	// Transition a RUNNING run to DEAD when retries are exhausted, with fencing guard.
 	MarkRunDead(ctx context.Context, arg MarkRunDeadParams) (int64, error)

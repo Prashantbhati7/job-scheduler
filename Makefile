@@ -1,7 +1,7 @@
 include .env
 export
 
-.PHONY: up down reset logs migrate-up migrate-down psql topics scheduler-test worker-test test api-dev api-test
+.PHONY: up down reset logs migrate-up migrate-down psql topics scheduler-test worker-test test api-dev api-test dashboard-dev dashboard-build
 
 test:
 	cd go-scheduler && go test -v ./...
@@ -12,6 +12,12 @@ api-dev:
 
 api-test:
 	cd api && npm test
+
+dashboard-dev:
+	cd dashboard && npm run dev
+
+dashboard-build:
+	cd dashboard && npm run build
 
 up:
 	docker compose up -d
