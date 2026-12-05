@@ -31,7 +31,7 @@ A distributed cron and background job system. Users define jobs with a cron expr
 
 ## Architecture
 
-![High-level architecture](public/highLevelArch.jpeg)
+![High-level architecture](/public/highLevelArch.png)
 
 <details>
 <summary>Text version of the diagram (Mermaid, renders on GitHub)</summary>
@@ -96,7 +96,7 @@ Standby schedulers do nothing until the leader's etcd lease expires or the leade
 
 ## Worker execution flow
 
-![Worker consume and execution flow](public/workerFlow.jpeg)
+![Worker consume and execution flow](/public/workerFlow.png)
 
 <details>
 <summary>Text version of the diagram (Mermaid, renders on GitHub)</summary>
